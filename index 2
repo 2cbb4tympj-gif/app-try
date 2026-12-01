@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinAI Advisor — Analisi Azioni in €</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --card-2: #192232;
+      --border: #263248;
+      --text: #eef2f7;
+      --muted: #94a3b8;
+      --green: #4ade80;
+      --green-bg: rgba(22, 163, 74, 0.15);
+      --red: #f87171;
+      --red-bg: rgba(239, 68, 68, 0.15);
+      --amber: #facc15;
+      --amber-bg: rgba(234, 179, 8, 0.15);
+      --blue: #3b82f6;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 14px;
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h1 { margin: 0; font-size: 1.3rem; }
+    .sub { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+
+    .badge-eur {
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    input, select, button {
+      font-family: inherit;
+      font-size: 0.94rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      background: var(--card-2);
+      color: var(--text);
+    }
+
+    input { flex: 1 1 210px; }
+    select { flex: 1 1 280px; }
+
+    button {
+      cursor: pointer;
+      background: var(--blue);
+      border-color: var(--blue);
+      font-weight: 600;
+    }
+
+    button.secondary {
+      background: var(--card-2);
+      border-color: var(--border);
+      font-weight: 500;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+    }
+
+    .box-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .box-val {
+      font-size: 1.06rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .neu { color: var(--amber); }
+
+    .verdict {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      margin-top: 6px;
+    }
+    .v-buy { background: var(--green-bg); color: var(--green); border: 1px solid rgba(74, 222, 128, 0.35); }
+    .v-sell { background: var(--red-bg); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.35); }
+    .v-hold { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(250, 204, 21, 0.35); }
+
+    canvas {
+      width: 100%;
+      height: 150px;
+      margin-top: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: block;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.86rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; }
+
+    .disclaimer { font-size: 0.78rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="top-bar">
+        <div>
+          <h1>FinAI Advisor</h1>
+          <div class="sub">Azioni Italia, Europa & Mondo • Tutto convertito in € • Nessuna API Key</div>
+        </div>
+        <div class="badge-eur">Valuta: EURO (€)</div>
+      </div>
+
+      <div class="row">
+        <input id="searchInput" type="text" placeholder="Cerca azienda (es. Ferrari, Samsung, Enel, Apple)..." />
+        <button id="searchBtn" type="button">Cerca Titolo</button>
+      </div>
+
+      <div class="row">
+        <select id="stockSelect" aria-label="Scegli quotazione">
+          <option value="RACE.MI">Ferrari N.V. (RACE.MI) — Borsa Italiana</option>
+          <option value="005930.KS">Samsung Electronics (005930.KS) — KRX Seul</option>
+          <option value="ENEL.MI">Enel S.p.A. (ENEL.MI) — Borsa Italiana</option>
+          <option value="NVDA">NVIDIA Corporation (NVDA) — NASDAQ</option>
+          <option value="AAPL">Apple Inc. (AAPL) — NASDAQ</option>
+        </select>
+        <button id="loadBtn" type="button" class="secondary">Aggiorna Dati</button>
+      </div>
+
+      <div class="chips">
+        <button type="button" class="chip quick-btn" data-sym="RACE.MI">Ferrari (Milano)</button>
+        <button type="button" class="chip quick-btn" data-sym="ENEL.MI">Enel (Milano)</button>
+        <button type="button" class="chip quick-btn" data-sym="UCG.MI">UniCredit (Milano)</button>
+        <button type="button" class="chip quick-btn" data-sym="005930.KS">Samsung (Seul)</button>
+        <button type="button" class="chip quick-btn" data-sym="NVDA">NVIDIA (USA)</button>
+      </div>
+
+      <div id="statusMsg" class="sub" style="margin-top:8px;">Pronto. Seleziona o cerca un titolo per caricare i dati reali in €.</div>
+    </div>
+
+    <div class="card">
+      <div class="top-bar">
+        <div>
+          <h2 id="stockTitle" style="margin:0; font-size:1.18rem;">—</h2>
+          <div id="stockMeta" class="sub">—</div>
+        </div>
+        <div style="text-align:right;">
+          <div id="stockPrice" style="font-size:1.4rem; font-weight:800;">—</div>
+          <div id="stockVerdictWrap"></div>
+        </div>
+      </div>
+
+      <div class="grid-4">
+        <div class="box"><div class="box-label">Apertura</div><div id="openVal" class="box-val">—</div></div>
+        <div class="box"><div class="box-label">Chiusura Prec.</div><div id="prevCloseVal" class="box-val">—</div></div>
+        <div class="box"><div class="box-label">Stato Mercato</div><div id="marketStatusVal" class="box-val">—</div></div>
+        <div class="box"><div class="box-label">Min / Max 1 Anno</div><div id="range1yVal" class="box-val">—</div></div>
+      </div>
+
+      <canvas id="priceChart" width="900" height="150"></canvas>
+
+      <div class="grid-4" id="horizonsGrid"></div>
+
+      <div class="box" style="margin-top:12px;">
+        <div class="box-label">Lettura Sintetica</div>
+        <div id="aiReportText" style="margin-top:6px; font-size:0.92rem;">—</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0;">Simulatore Prospetti in €</h3>
+      <div class="sub">Proiezione indicativa calcolata sull'andamento reale del titolo selezionato</div>
+      <div class="row">
+        <input id="amountInput" type="number" min="1" step="1" value="100" aria-label="Importo in Euro" />
+        <button id="calcBtn" type="button">Calcola</button>
+        <button type="button" class="secondary preset-btn" data-val="100">100 €</button>
+        <button type="button" class="secondary preset-btn" data-val="500">500 €</button>
+        <button type="button" class="secondary preset-btn" data-val="1000">1.000 €</button>
+      </div>
+      <div class="grid-4" id="projectionsGrid"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0;">Storico Titoli Consultati (Confronto in €)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Titolo</th>
+              <th>Prezzo (€)</th>
+              <th>1G</th>
+              <th>1S</th>
+              <th>1M</th>
+              <th>1A</th>
+              <th>Segnale</th>
+            </tr>
+          </thead>
+          <tbody id="compareBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card disclaimer">
+      Nota: i dati provengono da flussi pubblici (possono avere ~15 minuti di ritardo su alcune borse). I segnali (Compra / Aspetta / Vendi) e i prospetti in € sono calcoli automatici a scopo informativo e non costituiscono consulenza finanziaria.
+    </div>
+  </div>
+
+  <script>
+    let currentStock = null;
+    const historyMap = new Map();
+
+    const searchInput = document.getElementById("searchInput");
+    const searchBtn = document.getElementById("searchBtn");
+    const stockSelect = document.getElementById("stockSelect");
+    const loadBtn = document.getElementById("loadBtn");
+    const statusMsg = document.getElementById("statusMsg");
+    const amountInput = document.getElementById("amountInput");
+
+    function fmtEur(n) {
+      return Number(n).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+    }
+
+    function fmtPct(p) {
+      const n = Number(p);
+      return (n > 0 ? "+" : "") + n.toFixed(2).replace(".", ",") + "%";
+    }
+
+    function clsPct(p) {
+      return p > 0.2 ? "pos" : p < -0.2 ? "neg" : "neu";
+    }
+
+    async function searchStocks() {
+      const q = searchInput.value.trim();
+      if (!q) return;
+      statusMsg.textContent = `Ricerca di "${q}" sui mercati mondiali...`;
+      try {
+        const res = await fetch(`/api/stock?action=search&q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (!res.ok || !data.quotes || data.quotes.length === 0) {
+          statusMsg.textContent = `Nessuna azione trovata per "${q}". Prova con il ticker (es. RACE.MI, 005930.KS, AAPL).`;
+          return;
+        }
+        stockSelect.innerHTML = data.quotes.map(item =>
+          `<option value="${item.symbol}">${item.name} (${item.symbol}) — ${item.exchange}</option>`
+        ).join("");
+        statusMsg.textContent = `Trovate ${data.quotes.length} quotazioni: scegli quella che preferisci dal menu a tendina.`;
+      } catch (e) {
+        statusMsg.textContent = "Errore di rete durante la ricerca.";
+      }
+    }
+
+    async function loadQuote(symbol) {
+      if (!symbol) return;
+      statusMsg.textContent = `Caricamento dati reali per ${symbol} e conversione in €...`;
+      try {
+        const res = await fetch(`/api/stock?action=quote&symbol=${encodeURIComponent(symbol)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          statusMsg.textContent = data.error || "Impossibile caricare questo titolo.";
+          return;
+        }
+        currentStock = data;
+        historyMap.set(data.symbol, data);
+        renderStock(data);
+        const fxInfo = data.originalCurrency === "EUR"
+          ? "quotato direttamente in EUR"
+          : `convertito da ${data.originalCurrency} a EUR (cambio ${data.fxRate})`;
+        statusMsg.textContent = `Aggiornato: ${data.name} (${fxInfo}).`;
+      } catch (e) {
+        statusMsg.textContent = "Errore nel collegamento al server.";
+      }
+    }
+
+    function renderStock(s) {
+      document.getElementById("stockTitle").textContent = s.name;
+      document.getElementById("stockMeta").textContent = `${s.symbol} • ${s.exchange}`;
+      document.getElementById("stockPrice").textContent = fmtEur(s.priceEur);
+
+      const vCls = s.overall === "COMPRA" ? "v-buy" : s.overall === "VENDI" ? "v-sell" : "v-hold";
+      document.getElementById("stockVerdictWrap").innerHTML = `<span class="verdict ${vCls}">Segnale: ${s.overall}</span>`;
+
+      document.getElementById("openVal").textContent = fmtEur(s.openEur);
+      document.getElementById("prevCloseVal").textContent = fmtEur(s.prevCloseEur);
+      document.getElementById("marketStatusVal").textContent = s.marketStatus;
+      document.getElementById("range1yVal").textContent = `${fmtEur(s.low1yEur)} / ${fmtEur(s.high1yEur)}`;
+
+      const labels = { "1G": "Oggi (1G)", "1S": "Settimana (1S)", "1M": "Mese (1M)", "1A": "1 Anno (1A)" };
+      document.getElementById("horizonsGrid").innerHTML = ["1G", "1S", "1M", "1A"].map(k => {
+        const p = s.chg[k];
+        return `
+          <div class="box">
+            <div class="box-label">${labels[k]}</div>
+            <div class="box-val ${clsPct(p)}">${fmtPct(p)}</div>
+            <div class="sub" style="margin-top:4px; font-weight:700;">${s.sig[k]}</div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("aiReportText").textContent =
+        `${s.name} quota ${fmtEur(s.priceEur)} (${s.exchange}). ` +
+        `Andamento recente: ${fmtPct(s.chg["1G"])} oggi, ${fmtPct(s.chg["1S"])} a 1 settimana, ` +
+        `${fmtPct(s.chg["1M"])} a 1 mese e ${fmtPct(s.chg["1A"])} su 1 anno. ` +
+        `Indicazione sintetica complessiva: ${s.overall}.`;
+
+      drawChart(s.history30 || []);
+      renderProjections();
+      renderCompare();
+    }
+
+    function drawChart(points) {
+      const canvas = document.getElementById("priceChart");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      if (points.length < 2) return;
+
+      const vals = points.map(p => p.priceEur);
+      const min = Math.min(...vals);
+      const max = Math.max(...vals);
+      const span = max - min || 1;
+      const pad = 18;
+
+      const up = vals[vals.length - 1] >= vals[0];
+      ctx.strokeStyle = up ? "#4ade80" : "#f87171";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+
+      points.forEach((pt, idx) => {
+        const x = pad + (idx / (points.length - 1)) * (w - pad * 2);
+        const y = h - pad - ((pt.priceEur - min) / span) * (h - pad * 2);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function renderProjections() {
+      if (!currentStock) return;
+      const base = Math.max(1, Number(amountInput.value) || 100);
+      const steps = [
+        { label: "Tra 1 Giorno", pct: currentStock.chg["1G"] },
+        { label: "Tra 5 Giorni", pct: currentStock.chg["1S"] * 0.75 },
+        { label: "Tra 1 Settimana", pct: currentStock.chg["1S"] },
+        { label: "Tra 1 Mese", pct: currentStock.chg["1M"] },
+        { label: "Tra 6 Mesi", pct: currentStock.chg["1A"] * 0.55 },
+        { label: "Tra 1 Anno", pct: currentStock.chg["1A"] }
+      ];
+
+      document.getElementById("projectionsGrid").innerHTML = steps.map(st => {
+        const fin = base * (1 + st.pct / 100);
+        const diff = fin - base;
+        return `
+          <div class="box">
+            <div class="box-label">${st.label}</div>
+            <div class="box-val">${fmtEur(fin)}</div>
+            <div class="sub ${clsPct(st.pct)}" style="margin-top:4px;">
+              ${diff >= 0 ? "+" : ""}${fmtEur(diff)} (${fmtPct(st.pct)})
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderCompare() {
+      const list = Array.from(historyMap.values());
+      document.getElementById("compareBody").innerHTML = list.map(s => `
+        <tr onclick="loadQuote('${s.symbol}')" style="cursor:pointer;">
+          <td><strong>${s.name}</strong><br><span class="sub">${s.symbol}</span></td>
+          <td>${fmtEur(s.priceEur)}</td>
+          <td class="${clsPct(s.chg["1G"])}">${fmtPct(s.chg["1G"])}</td>
+          <td class="${clsPct(s.chg["1S"])}">${fmtPct(s.chg["1S"])}</td>
+          <td class="${clsPct(s.chg["1M"])}">${fmtPct(s.chg["1M"])}</td>
+          <td class="${clsPct(s.chg["1A"])}">${fmtPct(s.chg["1A"])}</td>
+          <td><strong>${s.overall}</strong></td>
+        </tr>
+      `).join("");
+    }
+
+    searchBtn.addEventListener("click", searchStocks);
+    searchInput.addEventListener("keydown", (e) => { if (e.key === "Enter") searchStocks(); });
+    loadBtn.addEventListener("click", () => loadQuote(stockSelect.value));
+    stockSelect.addEventListener("change", () => loadQuote(stockSelect.value));
+    document.getElementById("calcBtn").addEventListener("click", renderProjections);
+
+    document.querySelectorAll(".preset-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        amountInput.value = btn.dataset.val;
+        renderProjections();
+      });
+    });
+
+    document.querySelectorAll(".quick-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const sym = btn.dataset.sym;
+        if (!Array.from(stockSelect.options).some(o => o.value === sym)) {
+          const opt = new Option(sym, sym);
+          stockSelect.add(opt);
+        }
+        stockSelect.value = sym;
+        loadQuote(sym);
+      });
+    });
+
+    // Caricamento iniziale automatico
+    loadQuote("RACE.MI");
+  </script>
+</body>
+</html>
